@@ -118,7 +118,9 @@
   }
 
   function timeoutFor(kind) {
-    return kind === 'health' ? (TIMEOUTS.health || 8000) : (TIMEOUTS.analyze || 120000);
+    if (kind === 'health') return TIMEOUTS.health || 8000;
+    if (kind === 'search') return TIMEOUTS.search || 30000;
+    return TIMEOUTS.analyze || 120000;
   }
 
   /**
@@ -194,13 +196,23 @@
     },
     health: function () { return request('/api/health', {}, 'health'); },
     runtime: function () { return request('/api/runtime', {}, 'health'); },
-    analyze: function (urls) {
+    analyze: function (urls, meta) {
       return request('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ urls: urls }),
+        body: JSON.stringify(Object.assign({ urls: urls }, meta || {})),
       }, 'analyze');
     },
     methodologyUrl: function () { return resolve().base + '/api/methodology'; },
+
+    search: function (params) {
+      const qs = new URLSearchParams();
+      Object.keys(params || {}).forEach(function (key) {
+        const value = params[key];
+        if (value !== undefined && value !== null && value !== '') qs.set(key, value);
+      });
+      return request('/api/search?' + qs.toString(), {}, 'search');
+    },
+    searchSources: function () { return request('/api/search/sources', {}, 'health'); },
   };
 })();

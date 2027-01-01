@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -131,6 +132,26 @@ class TestBackendServesSameSite(unittest.TestCase):
             for asset in ("/app.js", "/api.js", "/config.js", "/styles.css"):
                 self.assertEqual(client.get(asset).status_code, 200, asset)
             self.assertEqual(client.get("/api/health").status_code, 200)
+
+    def test_search_routes_are_served(self):
+        """The deployed contract includes search, and it fails honestly when off."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        with mock.patch.dict("os.environ", {"SYNTHESIS_SEARCH_PROVIDER": "off"}, clear=False):
+            with TestClient(app) as client:
+                res = client.get("/api/search", params={"q": "gaza"})
+                self.assertEqual(res.status_code, 200)
+                body = res.json()
+                self.assertFalse(body["ok"])
+                self.assertEqual(body["error_kind"], "not_configured")
+                self.assertEqual(body["results"], [], "a disabled provider must not invent results")
+
+                sources = client.get("/api/search/sources").json()
+                self.assertEqual({s["id"] for s in sources["scopes"]}, {"web", "curated"})
+                self.assertGreater(sources["curated"]["count"], 0)
+                self.assertFalse(sources["search"]["available"])
 
     def test_preflight_allows_the_pages_origin(self):
         from fastapi.testclient import TestClient

@@ -90,6 +90,7 @@ function setBackendDown(message, detail) {
     </p>`);
   const retry = $('#retry');
   if (retry) retry.addEventListener('click', boot);
+  document.dispatchEvent(new CustomEvent('backend-state', { detail: { up: false, message: message } }));
 }
 
 function setBackendUp() {
@@ -100,6 +101,7 @@ function setBackendUp() {
   el.methodology.href = Api.methodologyUrl();
   el.methodology.target = '_blank';
   el.methodology.rel = 'noopener';
+  document.dispatchEvent(new CustomEvent('backend-state', { detail: { up: true } }));
 }
 
 /* ---------- boot ---------- */
@@ -133,12 +135,17 @@ async function boot() {
 
 /* ---------- submit ---------- */
 async function runAnalysis() {
-  const raw = el.urls.value;
-  const urls = raw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+  const urls = el.urls.value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
   if (!urls.length) {
     setStatus('Add at least one article URL.', true);
     return;
   }
+  return runAnalysisForUrls(urls, null);
+}
+
+/* Shared by both workflows. Search feeds this; so does the URL box. One pipeline,
+   one renderer, so the two entry points cannot drift apart. */
+async function runAnalysisForUrls(urls, provenance) {
   if (urls.length === 1) {
     setStatus('One URL can still be read, but nothing can be corroborated.', false);
   } else {
@@ -149,7 +156,7 @@ async function runAnalysis() {
   showLoading();
 
   try {
-    const result = await Api.analyze(urls);
+    const result = await Api.analyze(urls, provenance);
 
     if (!result.ok) {
       renderError(result.error || 'Nothing could be analysed.');

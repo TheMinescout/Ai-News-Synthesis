@@ -109,6 +109,24 @@ pip install -r requirements.txt
 
 Point `environments` in `docs/config.js` at whatever hostnames those end up on.
 
+### Search provider
+
+Search is served by the backend, not the static site. A deployed backend needs a
+usable provider or the frontend will honestly report search as unavailable:
+
+- **Default** — the keyless news index. Nothing to configure, no key to leak.
+- **Wider web** — `export TAVILY_API_KEY=...`, or `SYNTHESIS_SEARCH_PROVIDER=tavily`
+  to require it.
+- **Off** — `export SYNTHESIS_SEARCH_PROVIDER=none`. The UI disables the search field
+  and keeps the URL workflow working.
+
+Each instance answers the same configuration independently, which is useful for
+comparing providers side by side through the environment picker:
+
+```bash
+curl -s https://api.example.com/api/search/sources | python3 -m json.tool | head -20
+```
+
 ### CORS
 
 The browser treats GitHub Pages and the backend as different origins, so the

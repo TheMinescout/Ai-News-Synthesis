@@ -42,6 +42,18 @@ OUTLET_NAMES = {
     "usatoday.com": "USA Today", "axios.com": "Axios", "newsweek.com": "Newsweek",
     "latimes.com": "Los Angeles Times", "npr.org": "NPR", "csmonitor.com": "CS Monitor",
     "thehill.com": "The Hill", "thedailybeast.com": "The Daily Beast",
+    # Domains that appear in news search results rather than in pasted URLs.
+    "usnews.com": "U.S. News", "msn.com": "MSN", "aol.co.uk": "AOL UK",
+    "arabnews.com": "Arab News", "trtworld.com": "TRT World",
+    "timesofisrael.com": "The Times of Israel", "thedailystar.net": "The Daily Star",
+    "aa.com.tr": "Anadolu Agency", "newarab.com": "The New Arab",
+    "middleeastmonitor.com": "Middle East Monitor", "myjoyonline.com": "MyJoyOnline",
+    "chicagotribune.com": "Chicago Tribune", "wfla.com": "WFLA",
+    "israelnationalnews.com": "Israel National News", "moderndiplomacy.eu": "Modern Diplomacy",
+    "yahoo.com": "Yahoo News", "newsbreak.com": "NewsBreak", "biztoc.com": "Biztoc",
+    "memri.org": "MEMRI", "i24news.tv": "i24NEWS", "jpost.com": "The Jerusalem Post",
+    "haaretz.com": "Haaretz", "middleeasteye.net": "Middle East Eye",
+    "presstv.ir": "Press TV", "english.alarabiya.net": "Al Arabiya English",
 }
 
 
