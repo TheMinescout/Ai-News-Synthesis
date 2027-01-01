@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI News Synthesis — cross-source analysis</title>
+<meta name="description" content="Compare how different outlets report the same story, see where they agree and where they conflict.">
+<meta name="color-scheme" content="light">
+<!-- Relative paths only: this site is served from a project subpath on GitHub Pages. -->
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>AI News Synthesis</h1>
+        <p class="tagline">Cross-source comparison with calibrated uncertainty</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <label class="visually-hidden" for="env-select">Backend</label>
+      <select id="env-select" class="env-select" title="Which backend to use"></select>
+      <span id="instance-badge" class="badge">connecting…</span>
+      <a id="methodology-link" class="ghost-link" href="#" hidden>Methodology</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="backend-banner" class="backend-banner" hidden></div>
+
+  <section class="principle" aria-label="Core principle">
+    <p><strong>The one rule:</strong> a synthesis may never sound more certain than its
+    sources justify. A claim reported by one outlet is never described as agreed, and no
+    amount of repetition inside one outlet raises its confidence.</p>
+  </section>
+
+  <section class="input-panel" aria-label="Article input">
+    <label for="urls">Article URLs</label>
+    <p class="field-hint">
+      Add two or more articles covering the same story, ideally from outlets with different
+      owners. One per line. Up to 8.
+    </p>
+    <textarea id="urls" rows="5" spellcheck="false"
+      placeholder="https://www.bbc.co.uk/news/articles/…
+https://www.aljazeera.com/news/…
+https://www.nytimes.com/…"></textarea>
+    <div class="input-actions">
+      <button id="analyze" class="primary">Compare sources</button>
+      <button id="clear" class="secondary" type="button">Clear</button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <details class="examples">
+      <summary>Which outlets can be read?</summary>
+      <p>Many publishers block automated access to article pages. Blocked requests are
+      reported honestly rather than worked around: if an article cannot be read, it is
+      listed as a failure and excluded from the comparison. Outlets that generally allow
+      reading include BBC, Al Jazeera, NBC News, CBS News, DW, France 24, The Verge and
+      ProPublica.</p>
+    </details>
+  </section>
+
+  <div id="results" hidden></div>
+  <div id="empty-state" class="empty">
+    <p>Paste article URLs above to see what the sources agree on, where they conflict, and
+    what none of them establishes.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>AI News Synthesis — a Minescout Studio project.</p>
+    <p id="runtime-line" class="mono"></p>
+  </div>
+</footer>
+
+<script src="./config.js"></script>
+<script src="./api.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
