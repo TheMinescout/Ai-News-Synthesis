@@ -192,7 +192,7 @@ async def analyze(raw_urls: list[str], include_text: bool = False) -> dict:
 
     narrative = {
         "topic": topic,
-        "title": f"{topic}: {len(docs)} sources compared",
+        "title": f"{topic}: {len(docs)} source{'s' if len(docs) != 1 else ''} compared",
         "sections": [
             {"kind": kind, "title": STATUS_TITLE[kind], "items": by_status.get(kind, [])}
             for kind in ("contested", "established", "corroborated", "opinion", "single_source")

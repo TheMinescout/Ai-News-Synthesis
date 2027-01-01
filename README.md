@@ -231,6 +231,28 @@ Full instructions, verification commands and a troubleshooting table:
 
 ---
 
+## On a phone
+
+The site is designed at 320px first and grows from there, because the honest use
+case is one hand, one small screen, and a story you are unsure about.
+
+- **Base layout is a phone.** Breakpoints at 400, 560, 768 and 1024px only add
+  room. There are no `max-width` queries, and a guard test fails the build if one
+  appears.
+- **The synthesis is unchanged.** Same query, same sources, same certainty
+  language. The coverage table becomes labelled stacked cards below 768px, so no
+  part of the product scrolls sideways.
+- **Touch first.** 44px targets, a full-width selection row per story, a sticky
+  action bar with the running count, and no affordance that depends on hover.
+- **Measured, not assumed.** At 320/375/390/430/768/1440 the layout width equals the
+  viewport and nothing overflows. Before this work the page's minimum width was
+  626px, so a small phone rendered it zoomed out.
+
+Design contracts, viewport results and the verification recipe:
+**[docs/RESPONSIVE.md](docs/RESPONSIVE.md)**.
+
+---
+
 ## Optional LLM provider
 
 Synthesis is deterministic and local by default. No API key, no network call, same
@@ -295,5 +317,8 @@ Stated because a tool that hides these is not trustworthy:
 - **Duplicate detection is conservative.** Lightly reworded copies of one wire story
   can appear as separate stories. That is the deliberate trade: showing a possible
   duplicate is safer than hiding a genuine disagreement.
+- **Narrow screens stack.** At 320px the header takes three rows and the backend
+  picker sits on its own line. That is deliberate: clipping the instance name was
+  worse than wrapping it.
 - **English-language, article-shaped pages.** The heuristics are tuned for news
   prose; opinion columns and live blogs read poorly.
