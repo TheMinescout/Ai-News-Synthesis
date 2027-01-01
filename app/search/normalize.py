@@ -220,10 +220,16 @@ def filter_by_date(rows: list[Row], days: int | None, now: datetime | None = Non
 
 
 def rank(rows: list[Row], query: str) -> list[Row]:
+    """Relevance first, but an original publisher outranks an aggregator.
+
+    Aggregators are not excluded — a story only they carry is still worth
+    reading. They simply should not sit above the outlet that reported it.
+    """
     max_rank = max((r.result.provider_rank for r in rows), default=0)
     for row in rows:
         row.relevance = score_relevance(row, query, max_rank)
-    return sorted(rows, key=lambda r: (-r.relevance, r.result.provider_rank))
+    return sorted(rows, key=lambda r: (is_aggregator(r.domain), -r.relevance,
+                                       r.result.provider_rank))
 
 
 def diversify(rows: list[Row], per_domain: int = 2) -> list[Row]:

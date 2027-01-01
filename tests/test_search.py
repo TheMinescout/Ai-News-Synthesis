@@ -293,6 +293,15 @@ class TestNormalization(unittest.TestCase):
         self.assertEqual(ranked[0].result.domain, "b.com")
         self.assertGreater(ranked[0].relevance, ranked[1].relevance)
 
+    def test_original_publisher_outranks_aggregator(self):
+        rows, _ = deduplicate([
+            result("Gaza ceasefire talks resume", "https://www.msn.com/x", publisher="MSN"),
+            result("Gaza ceasefire talks restart", "https://www.bbc.co.uk/y", publisher="BBC News"),
+        ])
+        ordered = rank(rows, "gaza ceasefire talks")
+        self.assertFalse(is_aggregator(ordered[0].domain))
+        self.assertTrue(is_aggregator(ordered[-1].domain))
+
     def test_diversity_spreads_hosts(self):
         rows, _ = deduplicate([
             result("Gaza hospital strike", "https://a.com/1"),
