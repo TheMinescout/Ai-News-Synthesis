@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI News Synthesis — cross-source analysis</title>
-<meta name="description" content="Compare how different outlets report the same story, see where they agree and where they conflict.">
+<title>AI News Synthesis — research across sources</title>
+<meta name="description" content="Start with a question. Discover reporting across outlets, compare what they say, and see where they agree and conflict.">
 <meta name="color-scheme" content="light">
 <!-- Relative paths only: this site is served from a project subpath on GitHub Pages. -->
 <link rel="stylesheet" href="./styles.css">
@@ -13,11 +13,13 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <div class="brand">
-      <span class="mark" aria-hidden="true"></span>
-      <div>
-        <h1>AI News Synthesis</h1>
-        <p class="tagline">Cross-source comparison with calibrated uncertainty</p>
-      </div>
+      <a class="brand-link" href="./">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <h1>AI News Synthesis</h1>
+          <p class="tagline">Research across sources, with calibrated uncertainty</p>
+        </div>
+      </a>
     </div>
     <div class="header-meta">
       <label class="visually-hidden" for="env-select">Backend</label>
@@ -31,42 +33,99 @@
 <main class="wrap">
   <div id="backend-banner" class="backend-banner" hidden></div>
 
-  <section class="principle" aria-label="Core principle">
-    <p><strong>The one rule:</strong> a synthesis may never sound more certain than its
-    sources justify. A claim reported by one outlet is never described as agreed, and no
-    amount of repetition inside one outlet raises its confidence.</p>
+  <section class="search-hero" aria-label="Research">
+    <form id="search-form" class="search-bar" role="search">
+      <label class="visually-hidden" for="q">Search query</label>
+      <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search"
+        placeholder="Ask a question, or name a topic, event, person or organisation">
+      <button id="search-btn" class="primary" type="submit">Research</button>
+    </form>
+
+    <div class="search-controls">
+      <fieldset class="scope-toggle">
+        <legend>Search scope</legend>
+        <label class="scope-option">
+          <input type="radio" name="scope" value="web" checked>
+          <span>Wider web</span>
+        </label>
+        <label class="scope-option">
+          <input type="radio" name="scope" value="curated">
+          <span>Curated news sources</span>
+        </label>
+      </fieldset>
+
+      <label class="date-filter" for="days">Date
+        <select id="days">
+          <option value="0">Any time</option>
+          <option value="1">Past 24 hours</option>
+          <option value="7">Past 7 days</option>
+          <option value="30">Past 30 days</option>
+        </select>
+      </label>
+
+      <button id="scope-toggle" class="ghost-link" type="button">What is included?</button>
+    </div>
+
+    <p id="scope-note" class="scope-note"></p>
+    <div id="scope-panel" class="scope-panel" hidden>
+      <div id="scope-list"></div>
+    </div>
+
+    <p class="principle">
+      <strong>The one rule:</strong> a synthesis may never sound more certain than its sources
+      justify. Republished wire copy is not independent confirmation, and one outlet is never
+      described as agreement.
+    </p>
+    <p id="search-status" class="status" role="status" aria-live="polite"></p>
   </section>
 
-  <section class="input-panel" aria-label="Article input">
-    <label for="urls">Article URLs</label>
-    <p class="field-hint">
-      Add two or more articles covering the same story, ideally from outlets with different
-      owners. One per line. Up to 8.
-    </p>
-    <textarea id="urls" rows="5" spellcheck="false"
-      placeholder="https://www.bbc.co.uk/news/articles/…
+  <section id="search-results" class="search-results" hidden aria-label="Search results">
+    <div id="results-meta" class="results-meta"></div>
+    <ul id="result-list" class="result-list"></ul>
+    <div id="more-wrap" class="more-wrap" hidden>
+      <button id="more" class="secondary" type="button">More results</button>
+    </div>
+    <div id="selection-bar" class="selection-bar" hidden>
+      <span id="selection-count" class="sel-count">0 / 8 selected</span>
+      <button id="investigate" class="primary" type="button" disabled>Investigate selected</button>
+      <span class="muted">Selected articles are fetched and synthesised. Some publishers refuse
+      automated access; anything excluded is listed rather than guessed.</span>
+    </div>
+  </section>
+
+  <div id="analysis-nav" class="analysis-nav" hidden>
+    <button id="back-to-results" class="ghost-link" type="button">← Back to search results</button>
+  </div>
+  <div id="results" hidden></div>
+
+  <div id="empty-state" class="empty">
+    <p>Start with a question to discover reporting, or paste article URLs below to compare
+    sources you already have.</p>
+  </div>
+
+  <details class="url-panel">
+    <summary>Compare article URLs directly</summary>
+    <div class="url-panel-body">
+      <label for="urls">Article URLs</label>
+      <p class="field-hint">
+        Add two or more articles covering the same story, ideally from outlets with different
+        owners. One per line. Up to 8. This path uses the same analysis as search.
+      </p>
+      <textarea id="urls" rows="5" spellcheck="false"
+        placeholder="https://www.bbc.co.uk/news/articles/…
 https://www.aljazeera.com/news/…
 https://www.nytimes.com/…"></textarea>
-    <div class="input-actions">
-      <button id="analyze" class="primary">Compare sources</button>
-      <button id="clear" class="secondary" type="button">Clear</button>
-      <span id="status" class="status" role="status" aria-live="polite"></span>
+      <div class="input-actions">
+        <button id="analyze" class="primary">Compare sources</button>
+        <button id="clear" class="secondary" type="button">Clear</button>
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <p class="field-hint muted">
+        Many publishers block automated access. Blocked articles are reported as excluded
+        rather than worked around.
+      </p>
     </div>
-    <details class="examples">
-      <summary>Which outlets can be read?</summary>
-      <p>Many publishers block automated access to article pages. Blocked requests are
-      reported honestly rather than worked around: if an article cannot be read, it is
-      listed as a failure and excluded from the comparison. Outlets that generally allow
-      reading include BBC, Al Jazeera, NBC News, CBS News, DW, France 24, The Verge and
-      ProPublica.</p>
-    </details>
-  </section>
-
-  <div id="results" hidden></div>
-  <div id="empty-state" class="empty">
-    <p>Paste article URLs above to see what the sources agree on, where they conflict, and
-    what none of them establishes.</p>
-  </div>
+  </details>
 </main>
 
 <footer class="site-footer">
@@ -79,5 +138,6 @@ https://www.nytimes.com/…"></textarea>
 <script src="./config.js"></script>
 <script src="./api.js"></script>
 <script src="./app.js"></script>
+<script src="./search.js"></script>
 </body>
 </html>

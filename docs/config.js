@@ -44,6 +44,7 @@ window.APP_CONFIG = {
   // Milliseconds. Article fetching across eight sources is slow; a health probe is not.
   timeouts: {
     health: 8000,
+    search: 30000,
     analyze: 120000,
   },
 };

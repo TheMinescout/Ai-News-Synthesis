@@ -20,6 +20,8 @@ from .analyze import analyze
 from .bias import source_profile_dims
 from .extract import outlet_name
 from .providers import get_provider
+from .search import availability_summary
+from .search import service as search_service
 
 STARTED = time.time()
 
@@ -49,6 +51,9 @@ class AnalyzeRequest(BaseModel):
     urls: list[str] = Field(default_factory=list)
     raw: str | None = None
     url: str | None = None
+    # Optional provenance when the URLs came from a search session.
+    query: str | None = None
+    scope: str | None = None
 
 
 def _collect_urls(req_model: AnalyzeRequest) -> list[str]:
@@ -91,11 +96,11 @@ async def runtime():
 async def capabilities():
     provider = get_provider()
     return {
-        "input_modes": ["url"],
-        "planned_input_modes": ["topic-search"],
+        "input_modes": ["url", "search"],
         "max_urls": 8,
         "provider": {"name": provider.name, "available": provider.available},
         "provider_configurable": True,
+        "search": availability_summary(),
         "bias": {
             "measures": ["rhetorical intensity", "sourcing transparency",
                          "naming of the actor", "headline emphasis", "hedging density"],
@@ -117,6 +122,8 @@ async def analyze_endpoint(req: AnalyzeRequest):
         return JSONResponse(status_code=500, content={
             "ok": False, "error": f"Analysis failed: {type(exc).__name__}.",
         })
+    if req.query or req.scope:
+        result["search_origin"] = {"query": req.query, "scope": req.scope}
     if result.get("ok"):
         try:
             result["analysis_id"] = storage.save_analysis(result)
@@ -204,6 +211,26 @@ async def methodology():
             "Only the supplied URLs are compared.",
         ],
     }
+
+
+@app.get("/api/search")
+async def search_endpoint(
+    q: str = "",
+    scope: str = "web",
+    days: int | None = None,
+    page: int = 1,
+    page_size: int = 20,
+):
+    """Discover candidate articles. Produces no analysis: selection feeds /api/analyze."""
+    return await search_service.run_search(
+        q, scope=scope, days=days, page=page, page_size=page_size,
+    )
+
+
+@app.get("/api/search/sources")
+async def search_sources_endpoint():
+    """What can be searched, with which providers, and what the curated list contains."""
+    return search_service.sources_payload()
 
 
 # Local development convenience: serve the same static site that GitHub Pages

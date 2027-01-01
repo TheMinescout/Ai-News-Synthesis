@@ -1,7 +1,8 @@
 # AI News Synthesis
 
-Paste links to several outlets covering the same story. Get back what they agree on,
-where they contradict each other, and what none of them establishes.
+Start with a question, or paste links to several outlets covering the same story.
+Get back what the reporting says, where sources contradict each other, and what none
+of them establishes.
 
 This is the successor to **Cognisearch**, rebuilt rather than revived. It is a
 [Minescout Studio](https://minescout.net/studio) project.
@@ -41,6 +42,51 @@ the version people imagine:
   are observable properties, and they are labelled as observations, not verdicts.
 - **It cannot read every outlet.** Many publishers block automated requests.
   Paywalled and blocking sites are rejected with a reason rather than guessed at.
+
+---
+
+## Finding the reporting first
+
+Search is part of the product, not a box bolted onto a summariser. The workflow is
+**search → discover → select → investigate → compare → synthesise**: you start with a
+question, the engine finds reporting that may answer it, you choose which articles to
+compare, and only then does the existing analysis run.
+
+Discovery does not produce analysis. It returns candidate articles, and the same
+pipeline handles them as it handles a pasted URL, so the two entry points cannot
+drift apart.
+
+Two scopes, both real:
+
+| Scope | What it searches |
+|---|---|
+| **Wider web** | Everything the provider returns. No publisher is excluded for being off a list. |
+| **Curated news sources** | Only the recognised publishers in `app/search/curated_sources.json` (49 by default), listed in the UI. |
+
+The curated list is data, not code: point `SYNTHESIS_CURATED_SOURCES_FILE` at your own
+JSON to change it, or drop domains with `SYNTHESIS_EXCLUDE_DOMAINS`.
+
+Membership of that list is **not** an endorsement. The interface says so wherever the
+list is used, because a list of recognised publishers is not a list of trustworthy ones.
+
+### Copies are not corroboration
+
+Search results are deduplicated before you see them, conservatively:
+
+- An identical headline (ignoring the trailing publisher name) across hosts is one
+  story, and the extra hosts are listed as "also carried by".
+- Near-identical body copy counts as the same story.
+- **Similar wording does not.** "Strikes kill 14" and "strikes kill 18" are conflicting
+  reports of one event, so both are kept and both are shown. Collapsing them would
+  hide the disagreement this tool exists to surface.
+- Aggregators (MSN, Yahoo, Flipboard) are marked and never counted as independent
+  hosts. A story with no non-aggregator host says so.
+
+Every result carries its original publisher URL, publication date and a relevance score
+computed from visible query overlap — no hidden model, no invented confidence.
+
+See [docs/SEARCH.md](docs/SEARCH.md) for the provider evaluation, the API and the
+decisions behind them.
 
 ---
 
@@ -129,7 +175,9 @@ The suite runs against captured article fixtures and needs no network.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/analyze` | `{"urls": [...]}` → full synthesis |
+| `GET /api/search` | `?q=&scope=web|curated&days=&page=` → discovered articles |
+| `GET /api/search/sources` | Scopes, curated collection, provider availability |
+| `POST /api/analyze` | `{"urls": [...], "query"?, "scope"?}` → full synthesis |
 | `GET /api/analyses` | Recent analyses |
 | `GET /api/analyses/{id}` | One stored analysis |
 | `GET /api/sources` | Outlets seen, with textual metrics |
@@ -217,6 +265,11 @@ without one.
 | `SYNTHESIS_MAX_SOURCES` | `8` | URLs per analysis |
 | `SYNTHESIS_CORS_ORIGINS` | `*` | Browser origins allowed to call the API |
 | `SYNTHESIS_STATIC_DIR` | `docs/` | Static site the backend serves locally |
+| `SYNTHESIS_SEARCH_PROVIDER` | `auto` | `auto`, `bing_news`, `tavily` or `disabled` |
+| `TAVILY_API_KEY` | unset | Enables wider-web search; without it the keyless news index is used |
+| `TAVILY_SEARCH_DEPTH` | `basic` | Tavily search depth |
+| `SYNTHESIS_CURATED_SOURCES_FILE` | `app/search/curated_sources.json` | Custom curated collection |
+| `SYNTHESIS_EXCLUDE_DOMAINS` | unset | Comma-separated domains to exclude from all scopes |
 
 ---
 
@@ -234,7 +287,13 @@ Stated because a tool that hides these is not trustworthy:
   treated as the same quantity, because economic coverage is dense with them.
 - **Two outlets is a thin basis for anything.** The interface says so at every point
   where it could be misread.
-- **SEO aggregators.** Search results sometimes surface rewritten copies of one
-  wire story. Three copies of one source is not three sources.
+- **Aggregators in results.** MSN, Yahoo and similar hosts republish other outlets'
+  copy. They are flagged as aggregators and never counted as independent reporting,
+  but they still take up a slot in a result list.
+- **Search needs a working provider.** With no reachable provider the interface says
+  search is unavailable and offers the URL path. It never shows placeholder results.
+- **Duplicate detection is conservative.** Lightly reworded copies of one wire story
+  can appear as separate stories. That is the deliberate trade: showing a possible
+  duplicate is safer than hiding a genuine disagreement.
 - **English-language, article-shaped pages.** The heuristics are tuned for news
   prose; opinion columns and live blogs read poorly.
