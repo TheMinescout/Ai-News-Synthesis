@@ -12,19 +12,19 @@
 <body>
 <header class="site-header">
   <div class="wrap header-inner">
-    <div class="brand">
+    <div class="header-top">
       <a class="brand-link" href="./">
         <span class="mark" aria-hidden="true"></span>
-        <div>
+        <span class="brand-text">
           <h1>AI News Synthesis</h1>
-          <p class="tagline">Research across sources, with calibrated uncertainty</p>
-        </div>
+          <span class="tagline">Research across sources, with calibrated uncertainty</span>
+        </span>
       </a>
+      <span id="instance-badge" class="badge">connecting…</span>
     </div>
     <div class="header-meta">
       <label class="visually-hidden" for="env-select">Backend</label>
       <select id="env-select" class="env-select" title="Which backend to use"></select>
-      <span id="instance-badge" class="badge">connecting…</span>
       <a id="methodology-link" class="ghost-link" href="#" hidden>Methodology</a>
     </div>
   </div>
@@ -37,7 +37,7 @@
     <form id="search-form" class="search-bar" role="search">
       <label class="visually-hidden" for="q">Search query</label>
       <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search"
-        placeholder="Ask a question, or name a topic, event, person or organisation">
+        placeholder="Ask a question, or name a topic">
       <button id="search-btn" class="primary" type="submit">Research</button>
     </form>
 
@@ -54,16 +54,19 @@
         </label>
       </fieldset>
 
-      <label class="date-filter" for="days">Date
-        <select id="days">
-          <option value="0">Any time</option>
-          <option value="1">Past 24 hours</option>
-          <option value="7">Past 7 days</option>
-          <option value="30">Past 30 days</option>
-        </select>
-      </label>
+      <div class="control-row">
+        <label class="date-filter" for="days">Date
+          <select id="days">
+            <option value="0">Any time</option>
+            <option value="1">Past 24 hours</option>
+            <option value="7">Past 7 days</option>
+            <option value="30">Past 30 days</option>
+          </select>
+        </label>
 
-      <button id="scope-toggle" class="ghost-link" type="button">What is included?</button>
+        <button id="scope-toggle" class="ghost-link" type="button" aria-expanded="false"
+          aria-controls="scope-panel">What is included?</button>
+      </div>
     </div>
 
     <p id="scope-note" class="scope-note"></p>
@@ -86,10 +89,10 @@
       <button id="more" class="secondary" type="button">More results</button>
     </div>
     <div id="selection-bar" class="selection-bar" hidden>
-      <span id="selection-count" class="sel-count">0 / 8 selected</span>
+      <span id="selection-count" class="sel-count" aria-live="polite">0 / 8 selected</span>
       <button id="investigate" class="primary" type="button" disabled>Investigate selected</button>
-      <span class="muted">Selected articles are fetched and synthesised. Some publishers refuse
-      automated access; anything excluded is listed rather than guessed.</span>
+      <p class="sel-note muted">Selected articles are fetched and synthesised. Some publishers refuse
+      automated access; anything excluded is listed rather than guessed.</p>
     </div>
   </section>
 

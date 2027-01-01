@@ -173,3 +173,60 @@ class TestBackendServesSameSite(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+def _css_block(css: str, selector: str) -> str:
+    """The first declaration block for an exact selector, for style assertions."""
+    index = css.find(selector + " {")
+    if index == -1:
+        return ""
+    end = css.find("}", index)
+    return css[index:end]
+
+
+class TestMobileFirstLayout(unittest.TestCase):
+    """The phone layout is the base one, and small-screen traps stay fixed.
+
+    A desktop-first sheet silently forces phones into a zoomed-out layout; these
+    assertions keep the mobile-first approach and the touch/zoom fixes in place.
+    """
+
+    def setUp(self):
+        self.css = (DOCS / "styles.css").read_text()
+        self.html = (DOCS / "index.html").read_text()
+
+    def test_layout_is_declared_mobile_first(self):
+        self.assertNotIn("@media (max-width", self.css,
+                         "layout must grow from the phone base, not shrink from desktop")
+        self.assertIn("@media (min-width: 560px)", self.css)
+        self.assertIn("@media (min-width: 768px)", self.css)
+
+    def test_viewport_allows_the_device_width(self):
+        self.assertIn('name="viewport" content="width=device-width, initial-scale=1"',
+                      self.html)
+
+    def test_focused_controls_do_not_trigger_mobile_zoom(self):
+        """iOS zooms any control smaller than 16px, which strands the user zoomed in."""
+        for selector in ('.search-bar input[type="search"]', ".env-select",
+                         ".date-filter select", "textarea"):
+            block = _css_block(self.css, selector)
+            with self.subTest(selector=selector):
+                self.assertTrue(block, f"no base rule for {selector}")
+                self.assertRegex(block, r"font-size:\s*(1rem|16px)")
+
+    def test_tap_targets_are_declared(self):
+        self.assertIn("--tap: 44px", self.css)
+        for selector in ("button", ".scope-option", ".result-pick"):
+            with self.subTest(selector=selector):
+                self.assertTrue(_css_block(self.css, selector))
+
+    def test_hover_effects_are_pointer_only(self):
+        """Touch devices latch :hover, so hover styling lives in a capability query."""
+        without_query = re.sub(r"@media \(hover: hover\)[^{]*\{(?:[^{}]|\{[^{}]*\})*\}",
+                               "", self.css, flags=re.S)
+        self.assertNotIn(":hover", without_query)
+
+    def test_no_fixed_pixel_widths_wider_than_a_small_phone(self):
+        for match in re.finditer(r"(?<!max-)(?<!min-)width:\s*(\d{3,})px", self.css):
+            self.assertLess(int(match.group(1)), 320,
+                            f"fixed width {match.group(1)}px cannot fit a 320px screen")

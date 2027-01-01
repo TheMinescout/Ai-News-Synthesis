@@ -180,8 +180,7 @@
         return;
       }
       renderResults(payload, !reset);
-      const n = payload.counts.matched;
-      setStatus(n ? `${n} ${n === 1 ? 'story' : 'stories'} found.` : 'No stories matched.');
+      setStatus(payload.counts.matched ? '' : 'No stories matched.');
     } catch (err) {
       handleSearchError(err);
     } finally {
@@ -253,6 +252,10 @@
     const checked = state.selected.has(row.url) ? ' checked' : '';
     const disabled = !state.selected.has(row.url) && state.selected.size >= MAX_SELECT ? ' disabled' : '';
     const others = row.syndication.also_reported_by || [];
+    const hosts = row.syndication.independent_sources === 0
+      ? 'aggregator copy only'
+      : `${row.syndication.independent_sources} independent ${row.syndication.independent_sources === 1 ? 'host' : 'hosts'}`;
+    const tags = badges(row);
     const also = others.length
       ? `<details class="also"><summary>Also carried by ${others.length}
            ${others.length === 1 ? 'host' : 'hosts'}</summary>
@@ -262,32 +265,27 @@
          </details>`
       : '';
     return `
-      <li class="result" data-url="${esc(row.url)}">
-        <div class="result-pick">
+      <li class="result${checked ? ' is-selected' : ''}" data-url="${esc(row.url)}">
+        <label class="result-pick" for="pick-${index}">
           <input type="checkbox" id="pick-${index}" data-url="${esc(row.url)}"${checked}${disabled}
-                 aria-label="Select ${esc(row.title)}">
+                 aria-label="Select ${esc(row.title || 'Untitled')}">
+          <span class="result-meta">
+            <span class="publisher">${esc(row.publisher || row.domain)}</span>
+            <span class="meta-rest">${row.published_display ? `<time>${esc(row.published_display)}</time><span class="dot" aria-hidden="true">·</span>` : ''}<span class="domain">${esc(row.domain)}</span></span>
+          </span>
+          <span class="pick-hint" aria-hidden="true">${checked ? 'Selected' : 'Select'}</span>
+        </label>
+        <h4 class="result-title"><a href="${esc(row.url)}" target="_blank" rel="noopener">${esc(row.title || 'Untitled')}</a></h4>
+        ${row.description ? `<p class="result-desc">${esc(row.description)}</p>` : ''}
+        ${tags ? `<div class="result-tags">${tags}</div>` : ''}
+        <div class="result-foot">
+          ${relevanceBar(row.relevance)}
+          <span class="src-count" title="Distinct non-aggregator hosts carrying this story">
+            ${hosts}
+          </span>
+          <a class="result-open" href="${esc(row.url)}" target="_blank" rel="noopener">Open<span aria-hidden="true"> ↗</span><span class="visually-hidden"> article in a new tab</span></a>
         </div>
-        <div class="result-body">
-          <label class="result-title" for="pick-${index}">
-            <a href="${esc(row.url)}" target="_blank" rel="noopener">${esc(row.title || 'Untitled')}</a>
-          </label>
-          <div class="result-meta">
-            <span class="publisher">${esc(row.publisher)}</span>
-            ${row.published_display ? `<span class="dot">·</span><time>${esc(row.published_display)}</time>` : ''}
-            <span class="dot">·</span><span class="domain">${esc(row.domain)}</span>
-            ${badges(row)}
-          </div>
-          ${row.description ? `<p class="result-desc">${esc(row.description)}</p>` : ''}
-          <div class="result-foot">
-            ${relevanceBar(row.relevance)}
-            <span class="src-count" title="Distinct non-aggregator hosts carrying this story">
-              ${row.syndication.independent_sources === 0
-                ? 'aggregator copy only'
-                : `${row.syndication.independent_sources} independent ${row.syndication.independent_sources === 1 ? 'host' : 'hosts'}`}
-            </span>
-            ${also}
-          </div>
-        </div>
+        ${also}
       </li>`;
   }
 
@@ -298,6 +296,7 @@
       ui.empty.hidden = true;
     }
     ui.section.hidden = false;
+    document.body.dataset.view = 'results';
 
     const rows = payload.results || [];
     const html = rows.map((row, i) => card(row, ui.list.children.length + i)).join('');
@@ -321,12 +320,19 @@
     ui.moreWrap.hidden = !payload.has_more;
     bindCards();
     updateSelectionBar();
+
+    // On a phone the hero chrome sits between the query and the answers.
+    if (!append && window.matchMedia("(max-width: 767px)").matches) {
+      ui.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   function bindCards() {
     ui.list.querySelectorAll('input[type="checkbox"]').forEach((box) => {
-      box.addEventListener('change', () => {
+      box.onchange = () => {
         const url = box.dataset.url;
+        const item = box.closest('.result');
+        const hint = item && item.querySelector('.pick-hint');
         if (box.checked) {
           if (state.selected.size >= MAX_SELECT) {
             box.checked = false;
@@ -338,9 +344,10 @@
         } else {
           state.selected.delete(url);
         }
+        if (item) item.classList.toggle('is-selected', box.checked);
+        if (hint) hint.textContent = box.checked ? 'Selected' : 'Select';
         updateSelectionBar();
-        bindCards();
-      });
+      };
     });
   }
 
@@ -357,7 +364,10 @@
     if (!rows.length) return;
     if (rows.length === 1) {
       setStatus('One article cannot corroborate anything; the synthesis will say so.', 'warn');
+    } else {
+      setStatus('');
     }
+    document.body.dataset.view = 'analysis';
     ui.section.hidden = true;
     ui.nav.hidden = false;
     ui.analysis.hidden = false;
@@ -372,6 +382,7 @@
 
   function wire() {
     cache();
+    document.body.dataset.view = 'home';
     ui.form.addEventListener('submit', (evt) => {
       evt.preventDefault();
       runSearch(true);
@@ -382,13 +393,16 @@
     });
     ui.investigate.addEventListener('click', investigate);
     ui.back.addEventListener('click', () => {
+      document.body.dataset.view = 'results';
       ui.analysis.hidden = true;
       ui.nav.hidden = true;
       ui.section.hidden = false;
       ui.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     ui.scopeToggle.addEventListener('click', () => {
-      ui.scopePanel.hidden = !ui.scopePanel.hidden;
+      const open = ui.scopePanel.hidden;
+      ui.scopePanel.hidden = !open;
+      ui.scopeToggle.setAttribute('aria-expanded', String(open));
     });
     document.querySelectorAll('input[name="scope"]').forEach((radio) => {
       radio.addEventListener('change', renderScopeNote);

@@ -121,10 +121,15 @@ async function boot() {
   try {
     const [health, rt] = await Promise.all([Api.health(), Api.runtime()]);
     setBackendUp();
-    el.instance.textContent = `instance ${rt.instance_id} :${rt.port}`;
-    el.runtime.textContent =
-      `instance=${rt.instance_id} pid=${rt.pid} port=${rt.port} py=${rt.python} ` +
-      `provider=${rt.provider.name} db=${rt.db.journal_mode} host=${resolved.base}`;
+    el.instance.textContent = `${rt.instance_id} :${rt.port}`;
+    // Phones get the two facts that matter; the full diagnostic line returns on
+    // wider screens (see .rt-full in the stylesheet).
+    el.runtime.innerHTML =
+      `<span class="rt-short">${esc(rt.instance_id)} :${esc(rt.port)} · ` +
+      `provider ${esc(rt.provider.name)} · ${esc(resolved.base)}</span>` +
+      `<span class="rt-full">instance=${esc(rt.instance_id)} pid=${esc(rt.pid)} ` +
+      `port=${esc(rt.port)} py=${esc(rt.python)} provider=${esc(rt.provider.name)} ` +
+      `db=${esc(rt.db.journal_mode)} host=${esc(resolved.base)}</span>`;
     if (health && health.ok === false) {
       setBackendDown('The backend answered but reports itself unhealthy.', null);
     }
@@ -153,6 +158,7 @@ async function runAnalysisForUrls(urls, provenance) {
   }
   el.analyze.disabled = true;
   el.analyze.textContent = 'Comparing…';
+  document.body.dataset.view = 'analysis';
   showLoading();
 
   try {
@@ -310,20 +316,28 @@ function renderFinding(f) {
 function renderCoverage(coverage) {
   if (!coverage || !coverage.length) return '';
   const rows = coverage.map((row) => `
-    <tr>
-      <td>${esc(row.claim)}</td>
-      <td class="cover">${esc(row.covered_by.join(', '))}</td>
-      <td class="cover">${row.missing_from.length ? esc(row.missing_from.join(', ')) : '—'}</td>
-    </tr>`).join('');
+    <div class="coverage-row">
+      <p class="coverage-claim">${esc(row.claim)}</p>
+      <div class="coverage-cell">
+        <span class="coverage-label">Covered by</span>
+        <span class="coverage-value">${esc(row.covered_by.join(', '))}</span>
+      </div>
+      <div class="coverage-cell">
+        <span class="coverage-label">Not mentioned by</span>
+        <span class="coverage-value">${row.missing_from.length ? esc(row.missing_from.join(', ')) : '—'}</span>
+      </div>
+    </div>`).join('');
   return `
     <section class="section">
       <h3>Coverage across outlets</h3>
       <p class="section-note">Which outlets report each shared event. An omission is
       context, not necessarily intent.</p>
-      <table class="coverage-table">
-        <thead><tr><th>Event reported</th><th>Covered by</th><th>Not mentioned by</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
+      <div class="coverage">
+        <div class="coverage-head" aria-hidden="true">
+          <span>Event reported</span><span>Covered by</span><span>Not mentioned by</span>
+        </div>
+        ${rows}
+      </div>
     </section>`;
 }
 
